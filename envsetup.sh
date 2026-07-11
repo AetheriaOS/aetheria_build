@@ -567,6 +567,23 @@ function _lunch_store_leftovers()
     echo "$product $release $variant" > $dot_leftovers
 }
 
+# --- BEGIN AetheriaOS patch: check_product was missing from this tree, ---
+# --- which broke `lunch` (it always fell through to the roomservice    ---
+# --- fallback path, even for devices that were already checked out).   ---
+# --- Verifies that a product name is declared in some AndroidProducts.mk ---
+function check_product()
+{
+    local product=$1
+    T=$(gettop)
+    if [ -z "$T" ] || [ -z "$product" ]; then
+        return 1
+    fi
+    find -L "$T" -maxdepth 6 -name AndroidProducts.mk 2>/dev/null \
+        | xargs grep -hoE "${product}-[a-z]+" 2>/dev/null | grep -q "$product"
+    return $?
+}
+# --- END AetheriaOS patch ---
+
 function lunch()
 {
     if [[ $# -eq 1 && $1 = "--help" ]]; then
